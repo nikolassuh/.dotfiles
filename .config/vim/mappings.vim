@@ -82,7 +82,7 @@ nnoremap <Leader>gr :grep<Space>
 nnoremap <Leader>ic :set ignorecase!<CR>
 
 " replace all in c window
-nnoremap <Leader>rc :cdo s//gc<Left><Left><Left>
+nnoremap <Leader>cdo :cdo s//gc<Left><Left><Left>
 
 " list register
 nnoremap <Leader>reg :register<CR>
