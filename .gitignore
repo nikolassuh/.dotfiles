@@ -1,31 +1,27 @@
+# Files that the tools configured here write into this repo, through the
+# links in ~ and ~/.config. Everything else is covered by the global ignore,
+# .config/git/ignore.
+
 .DS_Store
-histfile
-*netrwhist
 
-backups/
+# private git identity, included by .config/git/config
+.config/git/config.local
 
-.git/
+# Homebrew writes its own state into ~/.config/homebrew (linked here), so only
+# the Brewfile and brew.env are tracked. Add a ! line for anything else to keep.
+.config/homebrew/*
+!.config/homebrew/Brewfile
+!.config/homebrew/brew.env
 
-.mypy_cache/
+# Karabiner-Elements saves a backup here whenever its settings change
+.config/karabiner/automatic_backups/
 
-node_modules/
+# vim-plug's plugins
+.config/vim/plugged/
 
-plugged/
-
-.pytest_cache/
-__pycache__/
-
-**/tags
-
-undodir/
-
-venv*/
-.venv*/
-
-**/*vim/plugged
-.vim/pack
-
-.vscode
-
-.zcompdump
-.zsh_history
+# zsh and netrw keep these outside the repo now; the lines stay as a safety
+# net for shells and Vim sessions that were already open before that change
+.config/zsh/.zcompdump
+.config/zsh/.zsh_history
+.config/zsh/.zsh_sessions/
+.config/vim/.netrwhist
