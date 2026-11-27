@@ -1,0 +1,32 @@
+#!/usr/bin/env zsh
+# vim: filetype=bash
+
+# CONFIG
+max_file_size_mb=10
+
+# safeguard against accidental pushing of large files
+#
+# Checks only what this commit adds or changes, at its staged size, so
+# untracked and ignored files in the working tree never block a commit.
+# Sizes come from one cat-file call, however many files are staged:
+#   diff --raw     ":<old mode> <new mode> <old blob> <new blob> <status>\t<path>"
+#   awk            "<new blob> <path>", skipping deletions and submodules
+#   cat-file       "<size> <path>"
+#   awk            the ones over the limit
+max_bytes=$(( max_file_size_mb * 1024 * 1024 ))
+large_files=$(
+	git -c core.quotePath=false diff --cached --raw --no-abbrev --no-renames --diff-filter=d |
+		awk -F'\t' '{ split($1, m, " "); if (m[2] != "160000") print m[4], $2 }' |
+		git cat-file --batch-check='%(objectsize) %(rest)' |
+		awk -v max="$max_bytes" '$1 ~ /^[0-9]+$/ && $1 > max {
+			size = $1; sub(/^[0-9]+ /, "")
+			printf "%s (%.1f MB)\n", $0, size / 1048576
+		}'
+)
+if [[ -n "$large_files" ]]; then
+	echo "Large file(s) staged. Aborting commit."
+	printf '%s\n' "$large_files" | sed 's/^/- /'
+	exit 1
+fi
+
+echo "Pre-commit check passed."

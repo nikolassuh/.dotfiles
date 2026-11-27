@@ -1,6 +1,7 @@
 [user]
-    name = 
-    email = 
+    # name and email live in config.local (see [include] at the bottom).
+    # If that file is missing, fail instead of guessing an identity.
+    useConfigOnly = true
 [commit]
     verbose = 2
 [core]
@@ -13,18 +14,17 @@
     # a windows programmer working on a windows-only project
     # Git can auto convert CRLF to LF on commits
     autocrlf = input  # for linux/mac
-    hooksPath = ~/.dotfiles/.config/.git-hooks
-[credential]
-    helper = cache --timeout 30000
 [diff]
     tool = vimdiff
-    submodule = log
     colorMoved = true
 [difftool]
     prompt = false
 [init]
     defaultBranch = main
-    # templatedir = ~/.dotfiles/.config/git/templates
+    # git init and git clone copy this folder into each repo's .git. Its
+    # hooks/pre-commit runs the shared check in ~/.config/git/.git-hooks.
+    # For a repo that existed before, run `git init` in it once.
+    templateDir = ~/.config/git/templates
 [mergetool]
     keepBackup = false
     prompt = false
@@ -32,9 +32,6 @@
     rebase = true
 [push]
     default = current
-    recurseSubmodules = check
-[submodule]
-    recurse = true
 [stash]
     showIncludeUntracked = true
 [status]
@@ -51,5 +48,16 @@
 [delta]
     navigate = true  # use n and N to move between diff sections
     dark = true      # or light = true, or omit for auto-detection
+    side-by-side = true
+    line-numbers = true
 [merge]
+    tool = vimdiff
     conflictStyle = zdiff3
+
+# Private, machine-local settings (user.name, user.email, overrides) live in
+# config.local, which the dotfiles repo ignores. It's included last so it can
+# override anything above. To change them, edit that file or use
+#   git config --file ~/.config/git/config.local <key> <value>
+# since plain `git config --global` writes to this tracked file instead.
+[include]
+    path = ~/.config/git/config.local

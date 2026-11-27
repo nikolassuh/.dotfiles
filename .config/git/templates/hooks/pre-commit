@@ -1,0 +1,10 @@
+#!/bin/sh
+# git init and git clone copy this file into each repo's .git/hooks
+# (init.templateDir in ~/.config/git/config). It only hands off to the
+# shared check, so edits to that script apply to every repo.
+hook="${XDG_CONFIG_HOME:-$HOME/.config}/git/.git-hooks/pre-commit"
+if [ ! -x "$hook" ]; then
+	echo "pre-commit: skipping the large-file check, $hook is missing" >&2
+	exit 0
+fi
+exec "$hook" "$@"
