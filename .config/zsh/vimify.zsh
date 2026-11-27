@@ -1,7 +1,5 @@
-set -o vi
-
 bindkey -v
-export KEYTIMEOUT=1
+KEYTIMEOUT=1
 
 
 # set up the keys hjkl to navigate the completion menu

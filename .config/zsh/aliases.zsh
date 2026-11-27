@@ -1,10 +1,6 @@
 # using double quotes will evaluate vars once when the alias is set
 # using single quotes will evaluate vars on invocation
-
-# vars
-DOTFILES_DIR="$HOME/.dotfiles"
-CONFIGS_DIR="$DOTFILES_DIR/.config/"
-ZSH_CONFIGS_DIR="$CONFIGS_DIR/zsh/"
+# $DOTFILES_DIR and $WORK_DIR come from .zshenv, $CONFIGS_DIR from .zshrc.
 
 # existing
 alias chmod='chmod -v'
@@ -26,7 +22,9 @@ alias which='which -a'
 
 # custom
 alias dirls='dirs -v'
-for index ({1..20}) alias "$index"="cd +${index}"; unset index
+# 1-20 jump to that entry in dirls. It's cd -N, not +N, because .zshrc sets
+# PUSHDMINUS, which swaps the two.
+for index ({1..20}) alias "$index"="cd -${index}"; unset index
 
 alias ll='ls -AhlF --color'
 
@@ -35,7 +33,7 @@ alias rmr='rm -R -f -v'
 # cd
 alias dls='cd $HOME/Downloads'
 alias dots='cd $DOTFILES_DIR'
-alias work='cd $HOME/projects'
+alias work='cd $WORK_DIR'
 
 # python
 alias python='python3'
@@ -45,12 +43,11 @@ alias vi='vim -u NORC'  # vim basic (without any config)
 alias vrc='vim $CONFIGS_DIR/vim/vimrc'
 
 # zsh
-alias als='vim $ZSH_CONFIGS_DIR/aliases.zsh'
-alias zrc='vim $ZSH_CONFIGS_DIR/.zshrc'
-alias sozsh='source $ZSH_CONFIGS_DIR/.zshrc'
+alias als='vim $ZDOTDIR/aliases.zsh'
+alias zrc='vim $ZDOTDIR/.zshrc'
+alias sozsh='source $ZDOTDIR/.zshrc'
 
 # helpers
 alias ip='echo "My IP Address:" && curl ifconfig.me && echo ""'
 alias QQ='exit'
 alias cpeditorconfig='cp $CONFIGS_DIR/stylers/.editorconfig .'
-

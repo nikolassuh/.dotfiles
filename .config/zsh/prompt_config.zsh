@@ -1,4 +1,4 @@
-# Use modern completion system
+# Git branch for the prompt: vcs_info sets $vcs_info_msg_0_ before each prompt.
 autoload -Uz vcs_info
 precmd() { vcs_info }
 zstyle ':vcs_info:git:*' formats '%b'

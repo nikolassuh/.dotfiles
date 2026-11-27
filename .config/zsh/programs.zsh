@@ -1,25 +1,18 @@
-# determines search program for fzf
+# Tool setup for interactive shells: fzf, nvm and pyenv. Homebrew's settings
+# are in ~/.config/homebrew/brew.env, and RIPGREP_CONFIG_PATH is in ~/.zshenv.
+
+# fzf: list files with ripgrep (names only, dotfiles included, minus .git and
+# anything gitignored) for plain fzf, Vim's :Files, and Ctrl-T.
 if command -v rg &> /dev/null; then
-  export FZF_DEFAULT_COMMAND='rg .'
+  export FZF_DEFAULT_COMMAND='rg --files --hidden --glob "!.git"'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 fi
 export FZF_COMPLETION_OPTS='--border --info=inline'
-
-
-if [[ $(uname) == "Darwin" ]]; then
-  # For MacOS
-  # https://docs.brew.sh/Manpage#environment
-  export HOMEBREW_NO_AUTO_UPDATE=1
-  export HOMEBREW_DISPLAY_INSTALL_TIMES=1
-
-  # cleanup all cached files older than this many days.
-  export HOMEBREW_CLEANUP_MAX_AGE_DAYS=60  # default 120
-
-  # misc
-  export HOMEBREW_NO_ANALYTICS=1
-
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-  export PATH="$PATH:/opt/homebrew/bin"
+# Ctrl-T (files), Ctrl-R (history), Alt-C (cd) and **<Tab> completion.
+if command -v fzf &> /dev/null; then
+  source <(fzf --zsh)
 fi
+
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
@@ -28,8 +21,4 @@ export NVM_DIR="$HOME/.nvm"
 
 export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - zsh)"
-
-
-export RIPGREP_CONFIG_PATH="$XDG_CONFIG_HOME/rg/ripgreprc"
-
+command -v pyenv &> /dev/null && eval "$(pyenv init - zsh)"

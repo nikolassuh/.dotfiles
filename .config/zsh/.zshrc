@@ -1,8 +1,5 @@
-DOTFILES_DIR="$HOME/.dotfiles"
+# DOTFILES_DIR comes from .zshenv. CONFIGS_DIR is used by aliases.zsh.
 CONFIGS_DIR="$DOTFILES_DIR/.config"
-ZSH_CONFIG_DIR="$CONFIGS_DIR/zsh"
-
-fpath=($CONFIGS_DIR/zsh/plugins $fpath)
 
 # comments in interactive mode (useful for copypasting)
 setopt INTERACTIVE_COMMENTS
@@ -30,23 +27,32 @@ setopt AUTO_MENU
 setopt ALWAYS_TO_END  # Move the cursor to the end of the word after accepting a completion.
 
 # history
-setopt APPEND_HISTORY
+# Set here rather than in .zshenv: macOS's /etc/zshrc runs in between and
+# resets all three. Not exported, so other shells (like bash) don't use them.
+# The file lives in ~/.local/state, outside the dotfiles repo.
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
+HISTSIZE=50000
+SAVEHIST=50000
 setopt EXTENDED_HISTORY          # Write the history file in the ':start:elapsed;command' format.
-setopt HIST_EXPIRE_DUPS_FIRST    # Expire a duplicate event first when trimming history.
-setopt HIST_IGNORE_DUPS          # Do not record an event that was just recorded again.
+# HIST_IGNORE_ALL_DUPS also covers HIST_IGNORE_DUPS and HIST_EXPIRE_DUPS_FIRST.
 setopt HIST_IGNORE_ALL_DUPS      # Delete an old recorded event if a new event is a duplicate.
 setopt HIST_FIND_NO_DUPS         # Do not display a previously found event.
 setopt HIST_IGNORE_SPACE         # Do not record an event starting with a space.
 setopt HIST_REDUCE_BLANKS
 setopt HIST_SAVE_NO_DUPS         # Do not write a duplicate event to the history file.
 setopt HIST_VERIFY               # Do not execute immediately upon history expansion.
-setopt INC_APPEND_HISTORY        # add commands to hist as soon as they are run
+# SHARE_HISTORY also saves each command as soon as it runs; the zsh manual
+# says not to combine it with INC_APPEND_HISTORY.
 setopt SHARE_HISTORY             # Share history between all sessions.
-setopt PROMPT_SUBST
 
 
+# The completion cache goes in the cache folder, outside the dotfiles repo.
+zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+[[ -d ${zcompdump:h} ]] || mkdir -p ${zcompdump:h}
 autoload -Uz compinit
-compinit
+compinit -d "$zcompdump"
+unset zcompdump
 
 
 CONFIG_FILES=(
@@ -57,7 +63,7 @@ CONFIG_FILES=(
   vimify
 )
 for config_file in "${CONFIG_FILES[@]}"; do
-  file="$ZSH_CONFIG_DIR/$config_file.zsh"
+  file="$ZDOTDIR/$config_file.zsh"
   if [[ -f "$file" ]] ; then
     source "$file"
   else
