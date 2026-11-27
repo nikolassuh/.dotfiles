@@ -1,6 +1,7 @@
 --colors=line:style:bold
 --smart-case
-# Apply .rgignore to every search, not just ones inside this folder. It's a
-# full path because ripgrep doesn't expand ~ or $HOME in this file.
---ignore-file=/Users/nik/.config/rg/.rgignore
+# .rgignore, next to this file, applies to every search under your home folder
+# through the ~/.rgignore link that mac_setup makes: rg reads .rgignore files
+# in every parent folder of what it searches. (A path here would have to be
+# a full one, with your username in it; this file doesn't expand ~ or $HOME.)
 

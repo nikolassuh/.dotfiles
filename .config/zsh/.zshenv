@@ -1,3 +1,7 @@
+# Read by every zsh. A new Terminal window reads it as ~/.zshenv, a link to
+# this file that mac_setup makes. Shells started from another shell (tmux
+# panes, Vim, a nested zsh) inherit ZDOTDIR and read it here instead.
+
 # The standard XDG folders. Set explicitly because on macOS some tools only
 # use them when these variables exist.
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -24,11 +28,19 @@ export SHELL_SESSIONS_DISABLE=1
 export LANG="en_US.UTF-8"
 export LC_CTYPE="en_US.UTF-8" # fixes encoding issue when copying
 
-# proton pass as ssh agent
-export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-ssh-agent.sock"
+# Proton Pass as the SSH agent, on Macs where it runs one; elsewhere ssh keeps
+# using macOS's own agent
+[[ -S $HOME/.ssh/proton-pass-ssh-agent.sock ]] && export SSH_AUTH_SOCK="$HOME/.ssh/proton-pass-ssh-agent.sock"
 
 # ripgrep only reads a config file named by this variable.
 export RIPGREP_CONFIG_PATH="$XDG_CONFIG_HOME/rg/ripgreprc"
+
+# This Mac's own settings (DOTFILES_MACHINE, OBSIDIAN_VAULT, ...). The repo
+# ignores the file; mac_setup writes it the first time it runs on a Mac.
+[[ -r $ZDOTDIR/local.zshenv ]] && source "$ZDOTDIR/local.zshenv"
+# brew passes only HOMEBREW_* variables on to the Brewfile, which uses this to
+# pick its work or personal part
+[[ -n $DOTFILES_MACHINE ]] && export HOMEBREW_DOTFILES_MACHINE=$DOTFILES_MACHINE
 
 # PATH is built in $ZDOTDIR/path.zsh. Login shells load it from .zprofile.
 # Other shells load it here, unless HOMEBREW_PREFIX (set by path.zsh) shows

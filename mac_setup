@@ -1,20 +1,32 @@
 #!/bin/bash
 # Sets up this Mac from the dotfiles repo: Homebrew and everything in the
 # Brewfile, the dotfile links, git identity, Node, Python, Vim plugins and
-# macOS settings. Safe to run again: each step skips what's already done.
-# README.md lists what to do before and after.
+# macOS settings. Every step skips what's already done, so running it again
+# changes nothing unless something is missing. README.md lists what to do
+# before and after.
+#
+#   mac_setup              set up this Mac for your account
+#   mac_setup --homebrew   only Homebrew and the Brewfile, to run as an admin
+#                          account when yours can't install software
 
 set -o pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-# brew reads its settings from $XDG_CONFIG_HOME/homebrew/brew.env
-export XDG_CONFIG_HOME="$HOME/.config"
-
-PYTHON_VERSION=3.15
+# This Mac's own settings, sourced by .zshenv and written by setup_machine_file
+MACHINE_FILE="$DOTFILES_DIR/.config/zsh/local.zshenv"
 NVM_VERSION=v0.41.0
 
+# Homebrew's settings from brew.env, for every brew command this script runs.
+# brew only finds that file itself under $XDG_CONFIG_HOME, which is another
+# account's home folder when this runs with su.
+set -a
+. "$DOTFILES_DIR/.config/homebrew/brew.env"
+set +a
+export XDG_CONFIG_HOME="$HOME/.config"
+
 failed=()
+needs_admin=
 
 
 header() {
@@ -24,10 +36,13 @@ header() {
   echo "==========================================="
 }
 
-# Make $2 a link to $1. Anything already at $2 that isn't a link is moved
-# into $BACKUP_DIR first, so nothing gets overwritten.
+# Make $2 a link to $1, unless it already is one. Anything already at $2 that
+# isn't a link is moved into $BACKUP_DIR first, so nothing gets overwritten.
 link() {
   local src=$1 dest=$2
+  if [[ -L $dest && $(readlink "$dest") == "$src" ]]; then
+    return
+  fi
   if [[ -e $dest && ! -L $dest ]]; then
     mkdir -p "$BACKUP_DIR"
     mv -v "$dest" "$BACKUP_DIR/"
@@ -39,11 +54,15 @@ link() {
 # no longer exists, such as a folder that was renamed or deleted here.
 prune_dead_links() {
   local l
-  for l in "$HOME/.zshenv" "$XDG_CONFIG_HOME"/* "$XDG_CONFIG_HOME"/.[!.]*; do
+  for l in "$HOME/.zshenv" "$HOME/.rgignore" "$XDG_CONFIG_HOME"/* "$XDG_CONFIG_HOME"/.[!.]*; do
     if [[ -L $l && ! -e $l && $(readlink "$l") == "$DOTFILES_DIR"/* ]]; then
       rm -v "$l"
     fi
   done
+}
+
+is_admin() {
+  id -Gn | tr ' ' '\n' | grep -qx admin
 }
 
 
@@ -51,10 +70,14 @@ install_homebrew() {
   header "Homebrew"
   if [[ -x /opt/homebrew/bin/brew ]]; then
     echo "Already installed."
-  else
+  elif is_admin; then
     # Homebrew's installer also installs Apple's Command Line Tools if needed.
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" ||
       { echo "Homebrew didn't install, so stopping here."; exit 1; }
+  else
+    echo "Skipped: your account can't install software (see the end)."
+    needs_admin=1
+    return
   fi
   eval "$(/opt/homebrew/bin/brew shellenv bash)"
 }
@@ -63,13 +86,48 @@ link_dotfiles() {
   header "Linking dotfiles"
   # ~/projects is where the work alias goes (WORK_DIR in .zshenv).
   mkdir -p "$XDG_CONFIG_HOME" "$HOME/.local/bin" "$HOME/projects"
-  link "$DOTFILES_DIR/.zshenv" "$HOME/.zshenv"
+  # zsh only looks in ~/.config/zsh once ZDOTDIR is set, and .zshenv is what
+  # sets it, so a new Terminal window finds .zshenv through this link.
+  link "$DOTFILES_DIR/.config/zsh/.zshenv" "$HOME/.zshenv"
+  # rg reads .rgignore files in every parent folder of what it searches, so
+  # this one applies to every search under your home folder.
+  link "$DOTFILES_DIR/.config/rg/.rgignore" "$HOME/.rgignore"
   local dir
   for dir in "$DOTFILES_DIR"/.config/*/; do
     dir=${dir%/}
     link "$dir" "$XDG_CONFIG_HOME/$(basename "$dir")"
   done
   prune_dead_links
+  echo "Links are in place."
+}
+
+# Which Mac this is (work or personal, for the Brewfile) and where its
+# Obsidian vault is (for wiki.vim and the vault's bin folder). Asked once.
+setup_machine_file() {
+  header "This Mac"
+  if [[ ! -f $MACHINE_FILE ]]; then
+    local machine= vault=
+    until [[ $machine == work || $machine == personal ]]; do
+      read -r -p "Is this your work or personal Mac? (work/personal) " machine ||
+        { echo; echo "No answer, so stopping here."; exit 1; }
+    done
+    read -r -p "Folder of this Mac's Obsidian vault, if it has one (Enter to skip): " vault
+    vault=${vault/#\~/$HOME}
+    {
+      echo "# This Mac's own settings, sourced by .zshenv. The dotfiles repo ignores"
+      echo "# this file; mac_setup wrote it the first time it ran here."
+      echo "export DOTFILES_MACHINE=$machine"
+      if [[ -n $vault ]]; then printf 'export OBSIDIAN_VAULT=%q\n' "$vault"; fi
+    } > "$MACHINE_FILE"
+  fi
+  load_machine_file
+  echo "${DOTFILES_MACHINE:-unknown} Mac${OBSIDIAN_VAULT:+, vault at $OBSIDIAN_VAULT}"
+}
+
+load_machine_file() {
+  . "$MACHINE_FILE"
+  # brew passes only HOMEBREW_* variables on to the Brewfile
+  export HOMEBREW_DOTFILES_MACHINE=${DOTFILES_MACHINE:-}
 }
 
 setup_git_identity() {
@@ -92,16 +150,34 @@ setup_git_identity() {
 }
 
 install_brewfile() {
-  header "Homebrew packages and apps (Brewfile)"
-  brew bundle --file "$DOTFILES_DIR/.config/homebrew/Brewfile" ||
-    failed+=("some Brewfile entries: see the brew bundle output above")
+  header "Homebrew packages and apps (Brewfile: shared + ${DOTFILES_MACHINE:-neither})"
+  if [[ ! -x /opt/homebrew/bin/brew ]]; then
+    echo "Skipped: Homebrew isn't installed."
+    return
+  fi
+  local brewfile="$DOTFILES_DIR/.config/homebrew/Brewfile"
+  # --no-upgrade: only look for, and install, what's missing. Outdated
+  # packages are left alone, so a repeat run doesn't upgrade anything.
+  if brew bundle check --no-upgrade --file "$brewfile" >/dev/null 2>&1; then
+    echo "Everything in it is installed."
+  elif [[ -w /opt/homebrew/bin ]]; then
+    brew bundle install --no-upgrade --file "$brewfile" ||
+      failed+=("some Brewfile entries: see the brew bundle output above")
+  else
+    echo "Skipped: some entries are missing, but Homebrew belongs to another account (see the end)."
+    needs_admin=1
+  fi
 }
 
 install_dotfiles_hook() {
   header "Pre-commit hook for this repo"
-  # The repo was cloned before git's template folder was linked in, so it has
-  # no hook yet. git init copies it in and leaves everything else alone.
-  git -C "$DOTFILES_DIR" init
+  if [[ -e "$(git -C "$DOTFILES_DIR" rev-parse --absolute-git-dir)/hooks/pre-commit" ]]; then
+    echo "Already installed."
+  else
+    # The repo was cloned before git's template folder was linked in, so it has
+    # no hook yet. git init copies it in and leaves everything else alone.
+    git -C "$DOTFILES_DIR" init
+  fi
 }
 
 install_node() {
@@ -116,40 +192,92 @@ install_node() {
       { failed+=("nvm: its installer failed"); return; }
   fi
   . "$NVM_DIR/nvm.sh"
-  nvm install --lts || failed+=("Node: run nvm install --lts")
+  # Only when there's no default Node yet, so a repeat run doesn't install each
+  # new LTS and move your default to it.
+  if [[ $(nvm version default) != N/A ]]; then
+    echo "Default Node is already $(nvm version default)."
+  else
+    nvm install --lts || failed+=("Node: run nvm install --lts")
+  fi
 }
 
 install_python() {
-  header "Python $PYTHON_VERSION (pyenv)"
-  # --skip-existing: nothing to do if the newest $PYTHON_VERSION is installed
-  if pyenv install --skip-existing "$PYTHON_VERSION"; then
-    pyenv global "$PYTHON_VERSION"
+  header "Python (pyenv)"
+  if ! command -v pyenv > /dev/null; then
+    echo "Skipped: pyenv isn't installed yet (it comes from the Brewfile)."
+    return
+  fi
+  # Only when no default Python is set: install the newest stable Python 3 and
+  # make its minor version (e.g. 3.15) the default. Python has no LTS
+  # releases; this is the closest match to nvm install --lts.
+  if [[ $(pyenv global) != system ]]; then
+    echo "Default Python is already $(pyenv global)."
+    return
+  fi
+  local version
+  version=$(pyenv latest -k 3) || { failed+=("Python: pyenv couldn't find a version"); return; }
+  if pyenv install --skip-existing "$version"; then
+    pyenv global "${version%.*}"
   else
-    failed+=("Python: run pyenv install $PYTHON_VERSION")
+    failed+=("Python: run pyenv install $version")
   fi
 }
 
 install_vim_plugins() {
   header "Vim plugins"
-  vim +'PlugInstall --sync' +qa || failed+=("Vim plugins: run :PlugInstall in Vim")
+  # The first Vim exits with an error only if a plugin from plugins.vim isn't
+  # installed yet (local ones, like Homebrew's fzf, come from the Brewfile).
+  # PlugInstall installs just those; it doesn't update the others. -i NONE
+  # leaves Vim's history file alone. -es (no screen) skips the vimrc unless
+  # -u names it, and -N keeps Vim from then starting in vi-compatible mode.
+  if vim -i NONE -N -es -u "$XDG_CONFIG_HOME/vim/vimrc" \
+      -c 'if !empty(filter(copy(g:plugs), "has_key(v:val, \"uri\") && !isdirectory(v:val.dir)")) | cquit | endif' \
+      -c 'qa' < /dev/null; then
+    echo "All installed."
+  else
+    vim -i NONE +'PlugInstall --sync' +qa || failed+=("Vim plugins: run :PlugInstall in Vim")
+  fi
+}
+
+# Write one setting only if its value differs, so a repeat run changes
+# nothing. An app named last is restarted afterwards, only if this changed.
+set_default() {  # set_default <domain> <key> <-type> <value> [app]
+  local domain=$1 key=$2 type=$3 value=$4 app=${5:-} want current
+  want=$value
+  if [[ $type == -bool ]]; then
+    if [[ $value == true ]]; then want=1; else want=0; fi
+  fi
+  current=$(defaults read "$domain" "$key" 2>/dev/null)
+  if [[ $current == "$want" ]]; then
+    return
+  fi
+  defaults write "$domain" "$key" "$type" "$value"
+  echo "$domain $key: ${current:-unset} -> $want"
+  changed=1
+  if [[ -n $app ]]; then restart+=("$app"); fi
 }
 
 apply_macos_settings() {
   header "macOS settings"
+  local restart=() changed=
   # Keyboard: fast key repeat, and holding a key repeats it instead of showing
   # the accent menu. Apps pick these up when they next start; logging out and
   # back in applies them everywhere.
-  defaults write -g KeyRepeat -float 2
-  defaults write -g InitialKeyRepeat -float 25
-  defaults write -g ApplePressAndHoldEnabled -bool false
+  set_default -g KeyRepeat -float 2
+  set_default -g InitialKeyRepeat -float 25
+  set_default -g ApplePressAndHoldEnabled -bool false
   # Finder: column view
-  defaults write com.apple.finder FXPreferredViewStyle -string clmv
+  set_default com.apple.finder FXPreferredViewStyle -string clmv Finder
   # Dock: hide automatically, no recent apps, icon size
-  defaults write com.apple.dock autohide -bool true
-  defaults write com.apple.dock show-recents -bool false
-  defaults write com.apple.dock tilesize -float 76
-  killall Finder Dock 2>/dev/null
-  echo "Done."
+  set_default com.apple.dock autohide -bool true Dock
+  set_default com.apple.dock show-recents -bool false Dock
+  set_default com.apple.dock tilesize -float 76 Dock
+  if [[ -z $changed ]]; then
+    echo "Already set."
+  fi
+  if (( ${#restart[@]} )); then
+    killall $(printf '%s\n' "${restart[@]}" | sort -u) 2>/dev/null
+  fi
 }
 
 print_manual_steps() {
@@ -159,10 +287,16 @@ print_manual_steps() {
   and give it Input Monitoring (it asks when it first starts).
 - Terminal > Settings > Profiles > Keyboard: turn on "Use Option as Meta key"
   (fzf's Alt-C and tmux's Alt-h/l need it).
-- Proton Pass: turn on its SSH agent (.zshenv points SSH_AUTH_SOCK at it).
+- Proton Pass, if this Mac uses it: turn on its SSH agent.
 - Sign in to your apps.
 - Log out and back in so the keyboard settings apply everywhere.
 EOF
+  if [[ -n $needs_admin ]]; then
+    echo
+    echo "Homebrew needs an admin account on this Mac. Run this, which asks for"
+    echo "that account's password, then run mac_setup again as yourself:"
+    echo "  su ADMIN-ACCOUNT -c \"$DOTFILES_DIR/mac_setup --homebrew\""
+  fi
   if (( ${#failed[@]} )); then
     echo
     echo "These steps didn't finish. Fix them and run mac_setup again:"
@@ -170,11 +304,33 @@ EOF
   fi
 }
 
+# mac_setup --homebrew: run as an admin account when yours can't install
+# software. Uses the machine file your own run wrote to pick the work or
+# personal part of the Brewfile.
+homebrew_only() {
+  echo "Installing Homebrew and the Brewfile as $(id -un)"
+  if [[ ! -f $MACHINE_FILE ]]; then
+    echo "Run mac_setup from your own account first; it asks which Mac this is."
+    exit 1
+  fi
+  load_machine_file
+  install_homebrew
+  install_brewfile
+  if (( ${#failed[@]} )); then
+    printf '  - %s\n' "${failed[@]}"
+  fi
+}
+
 
 main() {
+  if [[ ${1:-} == --homebrew ]]; then
+    homebrew_only
+    return
+  fi
   echo "Setting up this Mac from $DOTFILES_DIR"
   install_homebrew
   link_dotfiles
+  setup_machine_file
   setup_git_identity
   install_brewfile
   install_dotfiles_hook

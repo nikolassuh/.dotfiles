@@ -1,5 +1,5 @@
 # Tool setup for interactive shells: fzf, nvm and pyenv. Homebrew's settings
-# are in ~/.config/homebrew/brew.env, and RIPGREP_CONFIG_PATH is in ~/.zshenv.
+# are in ~/.config/homebrew/brew.env, and RIPGREP_CONFIG_PATH is in .zshenv.
 
 # fzf: list files with ripgrep (names only, dotfiles included, minus .git and
 # anything gitignored) for plain fzf, Vim's :Files, and Ctrl-T.

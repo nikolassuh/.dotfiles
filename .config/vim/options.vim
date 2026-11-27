@@ -135,8 +135,11 @@ set updatetime=250
 set termguicolors
 
 " Command history, marks and registers go next to the undo files instead of
-" in ~/.viminfo
-let &viminfofile = g:vim_state_dir . '/viminfo'
+" in ~/.viminfo, unless the command line picked a file (vim -i FILE, or
+" -i NONE for none at all)
+if empty(&viminfofile)
+  let &viminfofile = g:vim_state_dir . '/viminfo'
+endif
 
 " Markdown, read by Vim's own markdown filetype and syntax files: highlight
 " code in fenced blocks, and fold by headings

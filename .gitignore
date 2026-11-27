@@ -6,6 +6,8 @@
 
 # private git identity, included by .config/git/config
 .config/git/config.local
+# this Mac's own settings, sourced by .zshenv (mac_setup writes it)
+.config/zsh/local.zshenv
 
 # Homebrew writes its own state into ~/.config/homebrew (linked here), so only
 # the Brewfile and brew.env are tracked. Add a ! line for anything else to keep.

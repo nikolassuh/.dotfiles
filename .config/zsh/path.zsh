@@ -11,11 +11,12 @@
 # completions it installs. Skipped on a fresh Mac until Homebrew is installed.
 [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 
-# The vault's scripts go after the system folders: they still run by name, but
-# a file that syncs into the vault can't shadow a command like git or ls.
+# The vault's scripts ($OBSIDIAN_VAULT/bin, on a Mac with a vault; see
+# local.zshenv) go after the system folders: they still run by name, but a
+# file that syncs into the vault can't shadow a command like git or ls.
 path=(
   "$HOME/.local/bin"
   $path  # Homebrew (added just above), then the system folders
-  "$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/niks-vault/bin"  # Obsidian vault scripts
+  ${OBSIDIAN_VAULT:+"$OBSIDIAN_VAULT/bin"}  # Obsidian vault scripts
   /Applications/Obsidian.app/Contents/MacOS  # lets you run Obsidian from the shell
 )

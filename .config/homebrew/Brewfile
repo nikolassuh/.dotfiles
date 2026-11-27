@@ -1,8 +1,10 @@
-# Everything Homebrew installs on this Mac. mac_setup links this folder to
-# ~/.config/homebrew, which is where `brew bundle --global` looks.
+# Everything Homebrew installs: a shared part for both Macs, then a part for
+# each. DOTFILES_MACHINE (work or personal, set in ~/.config/zsh/local.zshenv)
+# picks which. mac_setup links this folder to ~/.config/homebrew, which is
+# where `brew bundle --global` looks.
 #
 #   brew bundle --global                   install anything missing, upgrade anything outdated
-#   brew bundle check --global --verbose   list anything missing
+#   brew bundle check --global --verbose   list anything missing or outdated
 #   brew bundle cleanup --global           list what's installed but not in this file
 #                                          (add --force to uninstall it)
 # Keep --global even when brew's hints leave it out: without it, brew looks
@@ -10,34 +12,48 @@
 #
 # After installing something new, add a line here. `brew bundle dump --global
 # --force` rewrites the whole file from what's installed, but drops these
-# comments and the grouping.
+# comments, the grouping and the work/personal split.
 #
 # Not from Homebrew: nvm (its own install script; loaded in programs.zsh).
 
-# Command-line tools
+# brew passes only HOMEBREW_* variables on to this file, so .zshenv and
+# mac_setup copy DOTFILES_MACHINE into HOMEBREW_DOTFILES_MACHINE.
+machine = ENV.fetch("HOMEBREW_DOTFILES_MACHINE", "")
+unless %w[work personal].include?(machine)
+  warn "DOTFILES_MACHINE isn't work or personal, so only the shared part of the Brewfile is used"
+end
+
+# Both Macs: command-line tools
 brew "fzf"                  # fuzzy finder: programs.zsh, Vim's fzf.vim
 brew "git-delta"            # git's pager: .config/git/config
 brew "pyenv"                # Python versions: programs.zsh
 brew "ripgrep"              # rg: fzf's file list, .config/rg
-brew "tailscale"            # tailscale command
 brew "tmux"                 # .config/tmux
 brew "zsh-autosuggestions"  # plugins.zsh
 
-# Apps
-cask "anki"
-cask "brave-browser"
-cask "calibre"
+# Both Macs: apps
 cask "claude"
-cask "discord"
-cask "firefox"
 cask "karabiner-elements"   # .config/karabiner; approve its driver in System Settings after installing
-cask "obsidian"
-cask "proton-drive"
-cask "proton-mail"
-cask "proton-pass"
-cask "protonvpn"
-cask "scansnap-home"
-cask "signal"
-cask "tailscale-app"
-cask "vlc"
-cask "zed"
+
+if machine == "work"
+  cask "visual-studio-code"
+end
+
+if machine == "personal"
+  brew "tailscale"          # tailscale command
+  cask "anki"
+  cask "brave-browser"
+  cask "calibre"
+  cask "discord"
+  cask "firefox"
+  cask "obsidian"
+  cask "proton-drive"
+  cask "proton-mail"
+  cask "proton-pass"
+  cask "protonvpn"
+  cask "scansnap-home"
+  cask "signal"
+  cask "tailscale-app"
+  cask "vlc"
+  cask "zed"
+end

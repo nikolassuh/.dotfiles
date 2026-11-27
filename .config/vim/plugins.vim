@@ -4,7 +4,10 @@ call plug#begin()
 Plug '/opt/homebrew/opt/fzf'
 Plug 'junegunn/fzf.vim'
 Plug 'kana/vim-textobj-user'
-Plug 'lervag/wiki.vim'
+" only loaded on a Mac with an Obsidian vault ($OBSIDIAN_VAULT, from
+" ~/.config/zsh/local.zshenv); without one it would complain on every
+" markdown file
+Plug 'lervag/wiki.vim', isdirectory($OBSIDIAN_VAULT) ? {} : {'on': []}
 " lets . repeat vim-surround's cs, ds and ys
 Plug 'tpope/vim-repeat'
 Plug 'tpope/vim-surround'
@@ -64,10 +67,11 @@ nnoremap <Leader>sh :History/<CR>
 nnoremap <Leader>ma :Marks<CR>
 
 
-" wiki.vim, only inside the Obsidian vault, so other markdown files keep
-" their usual keys. In the vault: <CR> follows a [[link]], <BS> goes back,
-" <Tab>/<S-Tab> jump between links and <Leader>ww opens the vault's index.
-let g:wiki_root = expand('~/Library/Mobile Documents/iCloud~md~obsidian/Documents/niks-vault')
+" wiki.vim, only inside this Mac's Obsidian vault, so other markdown files
+" keep their usual keys. In the vault: <CR> follows a [[link]], <BS> goes
+" back, <Tab>/<S-Tab> jump between links and <Leader>ww opens the vault's
+" index.md.
+let g:wiki_root = $OBSIDIAN_VAULT
 let g:wiki_global_load = 0
 " Obsidian writes [[Note]] for a note in any folder (its "shortest" link
 " format). When wiki.vim's own lookup, next to the current note, finds no
