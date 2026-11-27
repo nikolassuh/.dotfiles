@@ -1,50 +1,179 @@
 #!/bin/bash
+# Sets up this Mac from the dotfiles repo: Homebrew and everything in the
+# Brewfile, the dotfile links, git identity, Node, Python, Vim plugins and
+# macOS settings. Safe to run again: each step skips what's already done.
+# README.md lists what to do before and after.
+
+set -o pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+# brew reads its settings from $XDG_CONFIG_HOME/homebrew/brew.env
+export XDG_CONFIG_HOME="$HOME/.config"
+
+PYTHON_VERSION=3.15
+NVM_VERSION=v0.41.0
+
+failed=()
 
 
-DOTFILES_DIR="$HOME/.dotfiles"
-DOT_LOCAL_BIN="$DOTFILES_DIR/.local/bin"
-DOT_CONFIG_DIR="$DOTFILES_DIR/.config"
-DOT_ZSHENV="$DOTFILES_DIR/.zshenv"
-
-
-function make_symlink() {
-  sudo ln -sFnv "$1" "$2"
-}
-
-function echo_function_header {
+header() {
+  echo
   echo "==========================================="
-  echo $1
+  echo "$1"
   echo "==========================================="
 }
 
-
-function slink_dot_local_bin() {
-  echo_function_header "$DOT_LOCAL_BIN"
-  make_symlink "$DOT_LOCAL_BIN" "$HOME/.local/"
-  echo ""
+# Make $2 a link to $1. Anything already at $2 that isn't a link is moved
+# into $BACKUP_DIR first, so nothing gets overwritten.
+link() {
+  local src=$1 dest=$2
+  if [[ -e $dest && ! -L $dest ]]; then
+    mkdir -p "$BACKUP_DIR"
+    mv -v "$dest" "$BACKUP_DIR/"
+  fi
+  ln -sfnv "$src" "$dest"
 }
 
-function slink_zshenv() {
-  echo_function_header "$DOT_ZSHENV"
-  make_symlink "$DOT_ZSHENV" "$HOME/.zshenv"
-  echo ""
+
+install_homebrew() {
+  header "Homebrew"
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    echo "Already installed."
+  else
+    # Homebrew's installer also installs Apple's Command Line Tools if needed.
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" ||
+      { echo "Homebrew didn't install, so stopping here."; exit 1; }
+  fi
+  eval "$(/opt/homebrew/bin/brew shellenv bash)"
 }
 
-function slink_dot_config() {
-  echo_function_header "$DOT_CONFIG_DIR"
-  for dir in $(find "$DOT_CONFIG_DIR" -type d -depth 1); do
-    make_symlink "$dir" "$HOME/.config/"
+link_dotfiles() {
+  header "Linking dotfiles"
+  # ~/projects is where the work alias goes (WORK_DIR in .zshenv).
+  mkdir -p "$XDG_CONFIG_HOME" "$HOME/.local/bin" "$HOME/projects"
+  link "$DOTFILES_DIR/.zshenv" "$HOME/.zshenv"
+  local dir
+  for dir in "$DOTFILES_DIR"/.config/*/; do
+    dir=${dir%/}
+    link "$dir" "$XDG_CONFIG_HOME/$(basename "$dir")"
   done
-  echo ""
+}
+
+setup_git_identity() {
+  header "Git identity"
+  local file="$XDG_CONFIG_HOME/git/config.local" name email
+  if [[ -f $file ]]; then
+    echo "Already set in $file."
+    return
+  fi
+  echo "Your name and email go in $file, which the repo ignores."
+  read -r -p "Name for git commits: " name
+  read -r -p "Email for git commits: " email
+  if [[ -z $name || -z $email ]]; then
+    echo "Skipped. git won't commit until that file has both."
+    failed+=("git identity: run mac_setup again, or fill in $file")
+    return
+  fi
+  git config --file "$file" user.name "$name"
+  git config --file "$file" user.email "$email"
+}
+
+install_brewfile() {
+  header "Homebrew packages and apps (Brewfile)"
+  brew bundle --file "$DOTFILES_DIR/.config/homebrew/Brewfile" ||
+    failed+=("some Brewfile entries: see the brew bundle output above")
+}
+
+install_dotfiles_hook() {
+  header "Pre-commit hook for this repo"
+  # The repo was cloned before git's template folder was linked in, so it has
+  # no hook yet. git init copies it in and leaves everything else alone.
+  git -C "$DOTFILES_DIR" init
+}
+
+install_node() {
+  header "nvm and Node"
+  export NVM_DIR="$HOME/.nvm"
+  # nvm's installer stops if NVM_DIR is set but the folder doesn't exist yet.
+  mkdir -p "$NVM_DIR"
+  if [[ ! -s $NVM_DIR/nvm.sh ]]; then
+    # PROFILE=/dev/null: programs.zsh already loads nvm, so the installer
+    # shouldn't add a second copy to .zshrc.
+    curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | PROFILE=/dev/null bash ||
+      { failed+=("nvm: its installer failed"); return; }
+  fi
+  . "$NVM_DIR/nvm.sh"
+  nvm install --lts || failed+=("Node: run nvm install --lts")
+}
+
+install_python() {
+  header "Python $PYTHON_VERSION (pyenv)"
+  # --skip-existing: nothing to do if the newest $PYTHON_VERSION is installed
+  if pyenv install --skip-existing "$PYTHON_VERSION"; then
+    pyenv global "$PYTHON_VERSION"
+  else
+    failed+=("Python: run pyenv install $PYTHON_VERSION")
+  fi
+}
+
+install_vim_plugins() {
+  header "Vim plugins"
+  vim +'PlugInstall --sync' +qa || failed+=("Vim plugins: run :PlugInstall in Vim")
+}
+
+apply_macos_settings() {
+  header "macOS settings"
+  # Keyboard: fast key repeat, and holding a key repeats it instead of showing
+  # the accent menu. Apps pick these up when they next start; logging out and
+  # back in applies them everywhere.
+  defaults write -g KeyRepeat -float 2
+  defaults write -g InitialKeyRepeat -float 25
+  defaults write -g ApplePressAndHoldEnabled -bool false
+  # Finder: column view
+  defaults write com.apple.finder FXPreferredViewStyle -string clmv
+  # Dock: hide automatically, no recent apps, icon size
+  defaults write com.apple.dock autohide -bool true
+  defaults write com.apple.dock show-recents -bool false
+  defaults write com.apple.dock tilesize -float 76
+  killall Finder Dock 2>/dev/null
+  echo "Done."
+}
+
+print_manual_steps() {
+  header "Left to do by hand"
+  cat <<'EOF'
+- System Settings > Privacy & Security: approve Karabiner-Elements' driver
+  and give it Input Monitoring (it asks when it first starts).
+- Terminal > Settings > Profiles > Keyboard: turn on "Use Option as Meta key"
+  (fzf's Alt-C and tmux's Alt-h/l need it).
+- Proton Pass: turn on its SSH agent (.zshenv points SSH_AUTH_SOCK at it).
+- Sign in to your apps.
+- Log out and back in so the keyboard settings apply everywhere.
+EOF
+  if (( ${#failed[@]} )); then
+    echo
+    echo "These steps didn't finish. Fix them and run mac_setup again:"
+    printf '  - %s\n' "${failed[@]}"
+  fi
 }
 
 
-
-function main() {
-  slink_dot_local_bin
-  slink_zshenv
-  slink_dot_config
+main() {
+  echo "Setting up this Mac from $DOTFILES_DIR"
+  install_homebrew
+  link_dotfiles
+  setup_git_identity
+  install_brewfile
+  install_dotfiles_hook
+  install_node
+  install_python
+  install_vim_plugins
+  apply_macos_settings
+  print_manual_steps
 }
 
-main
-
+# Runs only when executed, so the functions can be loaded on their own to test.
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi
