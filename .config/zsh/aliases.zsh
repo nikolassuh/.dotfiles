@@ -50,4 +50,4 @@ alias sozsh='source $ZDOTDIR/.zshrc'
 # helpers
 alias ip='echo "My IP Address:" && curl ifconfig.me && echo ""'
 alias QQ='exit'
-alias cpeditorconfig='cp $CONFIGS_DIR/stylers/.editorconfig .'
+alias cpeditorconfig='cp $DOTFILES_DIR/templates/.editorconfig .'
