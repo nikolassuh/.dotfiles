@@ -1,3 +1,6 @@
 --colors=line:style:bold
 --smart-case
+# Apply .rgignore to every search, not just ones inside this folder. It's a
+# full path because ripgrep doesn't expand ~ or $HOME in this file.
+--ignore-file=/Users/nik/.config/rg/.rgignore
 
