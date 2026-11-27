@@ -35,6 +35,17 @@ link() {
   ln -sfnv "$src" "$dest"
 }
 
+# Remove links in ~ and ~/.config that point into this repo at something that
+# no longer exists, such as a folder that was renamed or deleted here.
+prune_dead_links() {
+  local l
+  for l in "$HOME/.zshenv" "$XDG_CONFIG_HOME"/* "$XDG_CONFIG_HOME"/.[!.]*; do
+    if [[ -L $l && ! -e $l && $(readlink "$l") == "$DOTFILES_DIR"/* ]]; then
+      rm -v "$l"
+    fi
+  done
+}
+
 
 install_homebrew() {
   header "Homebrew"
@@ -58,6 +69,7 @@ link_dotfiles() {
     dir=${dir%/}
     link "$dir" "$XDG_CONFIG_HOME/$(basename "$dir")"
   done
+  prune_dead_links
 }
 
 setup_git_identity() {
