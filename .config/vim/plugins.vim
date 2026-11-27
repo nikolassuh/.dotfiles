@@ -4,14 +4,19 @@ call plug#begin()
 Plug '/opt/homebrew/opt/fzf'
 Plug 'junegunn/fzf.vim'
 Plug 'kana/vim-textobj-user'
-Plug 'mbbill/undotree'
-Plug 'tpope/vim-fugitive'
+Plug 'lervag/wiki.vim'
+" lets . repeat vim-surround's cs, ds and ys
+Plug 'tpope/vim-repeat'
 Plug 'tpope/vim-surround'
 
 call plug#end()
 
 packadd! editorconfig
-let g:EditorConfig_exclude_patterns = ['fugitive://.*', 'scp://.*']
+let g:EditorConfig_exclude_patterns = ['scp://.*']
+" gcc / gc{motion} toggle comments
+packadd! comment
+" % also jumps between if/else/endif, HTML tags and the like
+packadd! matchit
 
 " fzf's own settings are top-level g:fzf_* variables
 let g:fzf_layout = { 'window': { 'width': 0.9, 'height': 0.9 } }
@@ -59,10 +64,27 @@ nnoremap <Leader>sh :History/<CR>
 nnoremap <Leader>ma :Marks<CR>
 
 
-" undotree
-nnoremap <Leader>ut :UndotreeToggle<CR>
-let g:undotree_WindowLayout = 2
-let g:undotree_SplitWidth = 40
+" wiki.vim, only inside the Obsidian vault, so other markdown files keep
+" their usual keys. In the vault: <CR> follows a [[link]], <BS> goes back,
+" <Tab>/<S-Tab> jump between links and <Leader>ww opens the vault's index.
+let g:wiki_root = expand('~/Library/Mobile Documents/iCloud~md~obsidian/Documents/niks-vault')
+let g:wiki_global_load = 0
+" Obsidian writes [[Note]] for a note in any folder (its "shortest" link
+" format). When wiki.vim's own lookup, next to the current note, finds no
+" file, look the note up by name anywhere in the vault, shortest path first.
+" rg skips hidden folders such as .obsidian, as Obsidian does.
+function! s:WikiResolveLikeObsidian(url) abort
+  let l:url = wiki#url#resolvers#wiki(a:url)
+  if !filereadable(l:url.path)
+    let l:name = escape(fnamemodify(l:url.path, ':t'), '\[]{}*?')
+    let l:found = systemlist('rg --files --iglob ' . shellescape(l:name) . ' ' . shellescape(wiki#get_root()))
+    if !v:shell_error && !empty(l:found)
+      let l:url.path = sort(l:found, {a, b -> len(a) - len(b)})[0]
+    endif
+  endif
+  return l:url
+endfunction
+let g:wiki_link_schemes = {'wiki': {'resolver': function('s:WikiResolveLikeObsidian')}}
 
 
 " vim-textobj-user
@@ -77,8 +99,4 @@ call textobj#user#plugin('datetime', {
 \     'select': ['am', 'im'],
 \   },
 \ })
-
-
-" vim-fugitive
-nnoremap <Leader>git :Git<CR>
 
