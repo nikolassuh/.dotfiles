@@ -109,7 +109,8 @@ set tags=./tags;.tags;
 " Keep undo history across sessions, by storing in file.
 " Only works all the time.
 if has("persistent_undo")
-  let target_path = expand('~/.undodir')
+  " g:vim_state_dir is set in vimrc (~/.local/state/vim)
+  let target_path = g:vim_state_dir . '/undo'
 
   " create the directory and any parent directories
   " if the location does not exist.

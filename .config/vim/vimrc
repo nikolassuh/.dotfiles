@@ -1,18 +1,26 @@
 filetype plugin indent on
 syntax on
 
-let vim_dir = expand('~/.dotfiles/.config/vim/')
+" This file's own folder (~/.config/vim), so nothing depends on where the
+" dotfiles repo is checked out.
+let s:vim_dir = expand('<sfile>:p:h')
 
-exec 'source '..vim_dir..'options.vim'
-exec 'source '..vim_dir..'mappings.vim'
-exec 'source '..vim_dir..'status_line.vim'
-exec 'source '..vim_dir..'autocmds.vim'
-exec 'source '..vim_dir..'file_explorer.vim'
+" Undo files and netrw's history go here, outside the dotfiles repo.
+let g:vim_state_dir = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim'
+if !isdirectory(g:vim_state_dir)
+  call mkdir(g:vim_state_dir, 'p', 0700)
+endif
 
-exec 'source '..vim_dir..'plugins.vim'
+exec 'source '..s:vim_dir..'/options.vim'
+exec 'source '..s:vim_dir..'/mappings.vim'
+exec 'source '..s:vim_dir..'/status_line.vim'
+exec 'source '..s:vim_dir..'/autocmds.vim'
+exec 'source '..s:vim_dir..'/file_explorer.vim'
 
-if filereadable(expand('~/.dotfiles/.config/vim/autoload/onedark.vim'))
-    \&& filereadable(expand('~/.dotfiles/.config/vim/colors/onedark.vim'))
+exec 'source '..s:vim_dir..'/plugins.vim'
+
+if filereadable(s:vim_dir..'/autoload/onedark.vim')
+    \&& filereadable(s:vim_dir..'/colors/onedark.vim')
   colorscheme onedark
   set background=dark
 else

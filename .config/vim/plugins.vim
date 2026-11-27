@@ -1,6 +1,7 @@
 call plug#begin()
 
-Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+" Homebrew's fzf (it's in the Brewfile), so Vim and the shell share one copy
+Plug '/opt/homebrew/opt/fzf'
 Plug 'junegunn/fzf.vim'
 Plug 'kana/vim-textobj-user'
 Plug 'mbbill/undotree'
@@ -12,23 +13,19 @@ call plug#end()
 packadd! editorconfig
 let g:EditorConfig_exclude_patterns = ['fugitive://.*', 'scp://.*']
 
-" FZF
-if isdirectory(expand('~').'/.dotfiles/.config/vim/plugged/fzf')
-  set rtp+=~/.dotfiles/.config/vim/plugged/fzf
-endif
-
-" Initialize configuration dictionary
-let g:fzf_vim = {}
-
-let g:fzf_vim.fzf_layout = { 'window': { 'width': 0.9, 'height': 0.9 } }
-let g:fzf_vim.fzf_preview_window = ['right,60%,<70(up,40%)', 'ctrl-/']
-" [Buffers] Jump to the existing window if possible
-let g:fzf_vim.fzf_buffers_jump = 1
+" fzf's own settings are top-level g:fzf_* variables
+let g:fzf_layout = { 'window': { 'width': 0.9, 'height': 0.9 } }
 " Enable per-command history
 " - History files will be stored in the specified directory
 " - When set, CTRL-N and CTRL-P will be bound to 'next-history' and
 "   'previous-history' instead of 'down' and 'up'.
-let g:fzf_vim.fzf_history_dir = expand('~').'/.local/share/fzf-history'
+let g:fzf_history_dir = (empty($XDG_DATA_HOME) ? expand('~/.local/share') : $XDG_DATA_HOME) . '/fzf-history'
+
+" fzf.vim's settings go in g:fzf_vim, without the fzf_ prefix
+let g:fzf_vim = {}
+let g:fzf_vim.preview_window = ['right,60%,<70(up,40%)', 'ctrl-/']
+" [Buffers] Jump to the existing window if possible
+let g:fzf_vim.buffers_jump = 1
 
 " Open buffers
 nnoremap <Leader>ls :Buffers<CR>
@@ -61,11 +58,6 @@ nnoremap <Leader>sh :History/<CR>
 
 nnoremap <Leader>ma :Marks<CR>
 
-" Having longer updatetime (default is 4000 ms = 4s) leads to noticeable delays and poor user experience
-set updatetime=300
-" Always show the signcolumn, otherwise it would shift the text each time diagnostics appear/become resolved
-set signcolumn=yes
-
 
 " undotree
 nnoremap <Leader>ut :UndotreeToggle<CR>
@@ -82,7 +74,7 @@ call textobj#user#plugin('datetime', {
 \   },
 \   'time': {
 \     'pattern': '\<\d\d:\d\d:\d\d\>',
-\     'select': ['at', 'it'],
+\     'select': ['am', 'im'],
 \   },
 \ })
 

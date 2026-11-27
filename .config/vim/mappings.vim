@@ -1,7 +1,7 @@
 let mapleader = " "
 let maplocalleader = " "
 
-map <Leader>so :source ~/.dotfiles/.config/vim/vimrc<CR>
+map <Leader>so :source $MYVIMRC<CR>
 
 " Jump between windows
 nnoremap <C-j> <C-w><C-j>
