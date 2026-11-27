@@ -14,10 +14,13 @@ set softtabstop=2 tabstop=2
 set path=.,**
 
 set wildmenu
+" show command-line completions in a popup menu, with fuzzy matching
+set wildoptions=pum,fuzzy
 set wildignore+=**dist/**,**/node_modules/**,*.pyc,.git/**,venv*/**,.venv/**
 set wildignore+=*DS_Store*,*.png,*.jpg,*.jpeg,*.gif
-" When more than one match, list all matches and complete till longest common string
-set wildmode=list:longest,list:full
+" Tab completes the longest common part and opens the popup; Tab again moves
+" through the matches
+set wildmode=longest:full,full
 
 " When a file has been detected to have been changed outside of Vim and
 " it has not been changed inside of Vim, automatically read it again.
@@ -30,12 +33,11 @@ set breakindent
 " yank to system register
 set clipboard=unnamed,unnamedplus
 
-set cmdheight=2
-
 set colorcolumn=80
 
 set complete+=kspell
-set completeopt=menuone,longest,preview
+" completion details show in a popup instead of a preview split
+set completeopt=menuone,longest,popup
 
 set confirm
 
@@ -45,6 +47,7 @@ set cursorline
 set diffopt+=vertical
 
 " Stop newline continuation of comments
+" (filetype plugins add it back, so autocmds.vim removes it again)
 set formatoptions=tqn2j
 
 " Set folding
@@ -96,10 +99,8 @@ set omnifunc=syntaxcomplete#Complete
 
 set scrolloff=10
 
-" always show tab line
-set showtabline=2
-
-set signcolumn=yes
+" show the tab line only when there are two or more tabs
+set showtabline=1
 
 set splitbelow splitright
 
@@ -125,4 +126,19 @@ endif
 set title
 
 set timeoutlen=300
+" key codes, such as the Esc that starts an arrow key's sequence, time out
+" after 10 ms, so Esc takes effect at once; mappings still get timeoutlen
+set ttimeout ttimeoutlen=10
 set updatetime=250
+
+" 24-bit colour, so onedark shows its exact colours
+set termguicolors
+
+" Command history, marks and registers go next to the undo files instead of
+" in ~/.viminfo
+let &viminfofile = g:vim_state_dir . '/viminfo'
+
+" Markdown, read by Vim's own markdown filetype and syntax files: highlight
+" code in fenced blocks, and fold by headings
+let g:markdown_fenced_languages = ['bash=sh', 'sh', 'zsh', 'python', 'vim', 'json', 'yaml', 'javascript']
+let g:markdown_folding = 1

@@ -19,6 +19,10 @@
 # vim-plug's plugins
 .config/vim/plugged/
 
+# zg adds words to spell/en.utf-8.add (worth tracking); Vim also compiles it
+# into a .spl file next to it, which isn't
+.config/vim/spell/*.spl
+
 # zsh and netrw keep these outside the repo now; the lines stay as a safety
 # net for shells and Vim sessions that were already open before that change
 .config/zsh/.zcompdump

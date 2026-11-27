@@ -26,11 +26,12 @@ nnoremap <Right> :echoe "Use l"<CR>
 nnoremap <Up> :echoe "Use k"<CR>
 nnoremap <Down> :echoe "Use j"<CR>
 
-" preferred movement
-nnoremap j gj
-nnoremap k gk
-xnoremap j gj
-xnoremap k gk
+" preferred movement: j/k move by screen line, but with a count (5j) they move
+" by real lines, so relative line numbers stay accurate
+nnoremap <expr> j v:count ? 'j' : 'gj'
+nnoremap <expr> k v:count ? 'k' : 'gk'
+xnoremap <expr> j v:count ? 'j' : 'gj'
+xnoremap <expr> k v:count ? 'k' : 'gk'
 
 " Vmap for maintain Visual Mode after shifting > and <
 vmap < <gv

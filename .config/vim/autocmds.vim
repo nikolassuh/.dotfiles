@@ -11,3 +11,10 @@ augroup wipeNetRwBuffer
   " don't maintain netrw buffer
   autocmd FileType netrw setlocal bufhidden=wipe
 augroup END
+
+augroup noCommentContinuation
+  autocmd!
+  " options.vim leaves comment continuation out of formatoptions, but filetype
+  " plugins add it back; take it out again after they run
+  autocmd FileType * setlocal formatoptions-=c formatoptions-=r formatoptions-=o
+augroup END
