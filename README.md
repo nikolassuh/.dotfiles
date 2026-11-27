@@ -4,8 +4,9 @@ Config for zsh, git, Vim, tmux, ripgrep, Karabiner-Elements and Homebrew on
 macOS. `mac_setup` links it all into place and installs what it needs. It's
 safe to run again at any time: it only does what's still missing, and never
 upgrades anything. The one thing it sets back is a macOS setting from its
-list (key repeat, Finder, Dock) that you've changed in System Settings since,
-so change those in `mac_setup` instead.
+list (keyboard, Finder, Dock, hot corner, window tiling, Terminal's profile)
+that you've changed in System Settings since, so change those in
+`mac_setup` instead.
 
 ## New Mac
 
@@ -42,11 +43,12 @@ so change those in `mac_setup` instead.
 4. Finish by hand (the script prints this list at the end too):
    - System Settings > Privacy & Security: approve Karabiner-Elements' driver
      and give it Input Monitoring.
-   - Terminal > Settings > Profiles > Keyboard: turn on "Use Option as Meta
-     key".
+   - Terminal > Settings > Profiles > Clear Dark > Keyboard: turn on "Use
+     Option as Meta key".
    - Proton Pass, if this Mac uses it: turn on its SSH agent.
    - Sign in to your apps.
-   - Log out and back in so the keyboard settings apply everywhere.
+   - Log out and back in so the keyboard and window settings apply
+     everywhere.
 
 ## Work Mac, where your account isn't an admin
 

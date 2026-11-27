@@ -28,10 +28,20 @@
 [mergetool]
     keepBackup = false
     prompt = false
+[fetch]
+    # forget remote branches that were deleted on the remote
+    prune = true
 [pull]
     rebase = true
+[rebase]
+    # pulling (or rebasing) with uncommitted changes: stash them first and
+    # put them back after, instead of refusing
+    autoStash = true
 [push]
     default = current
+    # a new branch's first push also sets its upstream, so git pull and the
+    # ahead/behind count in git status work on it right away
+    autoSetupRemote = true
 [stash]
     showIncludeUntracked = true
 [status]

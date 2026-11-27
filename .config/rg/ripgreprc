@@ -1,5 +1,9 @@
 --colors=line:style:bold
 --smart-case
+# Search hidden files and folders too (dotfiles, .github, ...), as fzf's file
+# list already does, but never git's own folder.
+--hidden
+--glob=!.git
 # .rgignore, next to this file, applies to every search under your home folder
 # through the ~/.rgignore link that mac_setup makes: rg reads .rgignore files
 # in every parent folder of what it searches. (A path here would have to be

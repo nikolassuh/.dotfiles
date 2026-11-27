@@ -1,6 +1,11 @@
 # Global gitignore, applied to every repo on this machine.
 # Git finds it at ~/.config/git/ignore because core.excludesFile is unset,
 # so it has to keep this name: renamed to .gitignore it stops being global.
+#
+# Only what this Mac or its tools leave behind, and what no repo should ever
+# commit. Build output (build/, dist/) and editor settings a team may share
+# (.vscode/) belong in each project's own .gitignore: ignored here, they'd
+# silently never show up in git status in any repo.
 
 # Mac
 .DS_Store
@@ -8,11 +13,6 @@
 
 # Finder's custom folder icon file: "Icon" followed by a carriage return
 Icon[[:cntrl:]]
-
-# production stuff / builds
-dist/
-build/
-*.dmg
 
 # safety net to prevent sensitive data being accidentally moved
 *.kdb
@@ -27,6 +27,7 @@ pw.md
 # prevent accidental inclusion of big files or partial downloads
 *.part
 *.crdownload
+*.dmg
 *.mp4
 *.mkv
 *.tiff
@@ -37,7 +38,6 @@ histfile
 *netrwhist
 .git/
 backups/
-**/tags
 
 # node
 node_modules/
@@ -52,9 +52,6 @@ __pycache__/
 .vim/plugged
 .vim/pack
 undodir/
-
-# vscode
-.vscode
 
 # Claude Code's per-project local settings
 **/.claude/settings.local.json

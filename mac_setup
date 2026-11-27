@@ -268,10 +268,23 @@ apply_macos_settings() {
   set_default -g ApplePressAndHoldEnabled -bool false
   # Finder: column view
   set_default com.apple.finder FXPreferredViewStyle -string clmv Finder
-  # Dock: hide automatically, no recent apps, icon size
+  # Dock: hide automatically, no recent apps, icon size; windows minimize into
+  # their app's icon, with the Scale effect
   set_default com.apple.dock autohide -bool true Dock
   set_default com.apple.dock show-recents -bool false Dock
   set_default com.apple.dock tilesize -float 76 Dock
+  set_default com.apple.dock mineffect -string scale Dock
+  set_default com.apple.dock minimize-to-application -bool true Dock
+  # Hot corner: the bottom-right corner, with no key held, puts the display
+  # to sleep
+  set_default com.apple.dock wvous-br-corner -int 10 Dock
+  set_default com.apple.dock wvous-br-modifier -int 0 Dock
+  # Window tiling: no margins between tiled windows
+  set_default com.apple.WindowManager EnableTiledWindowMargins -bool false
+  # Terminal: new windows use the Clear Dark profile. Terminal isn't
+  # restarted, since this script may well be running in it.
+  set_default com.apple.Terminal "Default Window Settings" -string "Clear Dark"
+  set_default com.apple.Terminal "Startup Window Settings" -string "Clear Dark"
   if [[ -z $changed ]]; then
     echo "Already set."
   fi
@@ -285,11 +298,11 @@ print_manual_steps() {
   cat <<'EOF'
 - System Settings > Privacy & Security: approve Karabiner-Elements' driver
   and give it Input Monitoring (it asks when it first starts).
-- Terminal > Settings > Profiles > Keyboard: turn on "Use Option as Meta key"
-  (fzf's Alt-C and tmux's Alt-h/l need it).
+- Terminal > Settings > Profiles > Clear Dark > Keyboard: turn on "Use
+  Option as Meta key" (fzf's Alt-C and tmux's Alt-h/l need it).
 - Proton Pass, if this Mac uses it: turn on its SSH agent.
 - Sign in to your apps.
-- Log out and back in so the keyboard settings apply everywhere.
+- Log out and back in so the keyboard and window settings apply everywhere.
 EOF
   if [[ -n $needs_admin ]]; then
     echo

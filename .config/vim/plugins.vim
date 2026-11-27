@@ -76,12 +76,13 @@ let g:wiki_global_load = 0
 " Obsidian writes [[Note]] for a note in any folder (its "shortest" link
 " format). When wiki.vim's own lookup, next to the current note, finds no
 " file, look the note up by name anywhere in the vault, shortest path first.
-" rg skips hidden folders such as .obsidian, as Obsidian does.
+" --no-hidden skips hidden folders such as .obsidian and .trash, as Obsidian
+" does (ripgreprc turns hidden files on everywhere else).
 function! s:WikiResolveLikeObsidian(url) abort
   let l:url = wiki#url#resolvers#wiki(a:url)
   if !filereadable(l:url.path)
     let l:name = escape(fnamemodify(l:url.path, ':t'), '\[]{}*?')
-    let l:found = systemlist('rg --files --iglob ' . shellescape(l:name) . ' ' . shellescape(wiki#get_root()))
+    let l:found = systemlist('rg --files --no-hidden --iglob ' . shellescape(l:name) . ' ' . shellescape(wiki#get_root()))
     if !v:shell_error && !empty(l:found)
       let l:url.path = sort(l:found, {a, b -> len(a) - len(b)})[0]
     endif

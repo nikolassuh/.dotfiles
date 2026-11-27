@@ -14,11 +14,39 @@ if command -v fzf &> /dev/null; then
 fi
 
 
+# nvm and pyenv each take 70-100 ms to load, which every new shell and tmux
+# pane would wait for, so each one loads the first time you run it. Until
+# then node, npm and npx come from nvm's default Node, and python and pip
+# from pyenv's shims, so those work as usual.
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-
+if [[ -s $NVM_DIR/nvm.sh ]]; then
+  () {
+    local v=default bins
+    # Follow nvm's default alias through its alias files, e.g.
+    # default -> lts/* -> lts/lithium -> v26.13.1
+    repeat 5 { [[ -f $NVM_DIR/alias/$v ]] && read -r v < "$NVM_DIR/alias/$v" }
+    # That version's newest install, or else the newest Node installed
+    bins=("$NVM_DIR"/versions/node/v${v#v}(|.*)/bin(Nn))
+    (( $#bins )) || bins=("$NVM_DIR"/versions/node/v*/bin(Nn))
+    (( $#bins )) && path=("$bins[-1]" $path)
+  }
+  nvm() {
+    unfunction nvm
+    source "$NVM_DIR/nvm.sh"
+    [[ -s $NVM_DIR/bash_completion ]] && source "$NVM_DIR/bash_completion"
+    nvm "$@"
+  }
+fi
 
 export PYENV_ROOT="$HOME/.pyenv"
 [[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-command -v pyenv &> /dev/null && eval "$(pyenv init - zsh)"
+if command -v pyenv &> /dev/null; then
+  path=("$PYENV_ROOT/shims" $path)
+  pyenv() {
+    unfunction pyenv
+    # --no-rehash: pyenv already rebuilds its shims after pyenv install and
+    # pip install, so it needn't do that on every load too
+    eval "$(command pyenv init - --no-rehash zsh)"
+    pyenv "$@"
+  }
+fi

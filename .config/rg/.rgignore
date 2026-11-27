@@ -3,3 +3,6 @@
 venv/
 node_modules/
 *.lock
+# Obsidian's settings and plugins, and its trash, inside a vault
+.obsidian/
+.trash/
