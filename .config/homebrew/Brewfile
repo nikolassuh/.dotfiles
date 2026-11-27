@@ -1,0 +1,43 @@
+# Everything Homebrew installs on this Mac. mac_setup links this folder to
+# ~/.config/homebrew, which is where `brew bundle --global` looks.
+#
+#   brew bundle --global                   install anything missing, upgrade anything outdated
+#   brew bundle check --global --verbose   list anything missing
+#   brew bundle cleanup --global           list what's installed but not in this file
+#                                          (add --force to uninstall it)
+# Keep --global even when brew's hints leave it out: without it, brew looks
+# for a Brewfile in the current folder.
+#
+# After installing something new, add a line here. `brew bundle dump --global
+# --force` rewrites the whole file from what's installed, but drops these
+# comments and the grouping.
+#
+# Not from Homebrew: nvm (its own install script; loaded in programs.zsh).
+
+# Command-line tools
+brew "fzf"                  # fuzzy finder: programs.zsh, Vim's fzf.vim
+brew "git-delta"            # git's pager: .config/git/config
+brew "pyenv"                # Python versions: programs.zsh
+brew "ripgrep"              # rg: fzf's file list, .config/rg
+brew "tailscale"            # tailscale command
+brew "tmux"                 # .config/tmux
+brew "zsh-autosuggestions"  # plugins.zsh
+
+# Apps
+cask "anki"
+cask "brave-browser"
+cask "calibre"
+cask "claude"
+cask "discord"
+cask "firefox"
+cask "karabiner-elements"   # .config/karabiner; approve its driver in System Settings after installing
+cask "obsidian"
+cask "proton-drive"
+cask "proton-mail"
+cask "proton-pass"
+cask "protonvpn"
+cask "scansnap-home"
+cask "signal"
+cask "tailscale-app"
+cask "vlc"
+cask "zed"
